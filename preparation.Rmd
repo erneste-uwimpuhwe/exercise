@@ -1,0 +1,234 @@
+---
+title: "preparation"
+output: html_document
+---
+
+```{r}
+ibrary(dplyr)       # for data manipulation
+library(ggplot2)     # for visualization
+
+data1 <- read.table("C:/Users/Kim/Desktop/Mukiza_documents/sunday/data.txt")
+View(data1)
+```
+
+```{r}
+data_collected <-c(200,45,78,890,456,78)
+names_of_students <-c("uwayo","muhima","rwaka","mugira","wapa","jim")
+out <-data.frame(data_collected,names_of_students)
+View(out)
+summary(data_collected)
+mean(data_collected)
+```
+```{r}
+data()
+```
+
+```{r}
+data("women")
+str(women)
+```
+
+```{r}
+data("women")
+fit<-lm(weight~height, data = women)
+summary(fit)
+```
+
+
+
+```{r}
+library(readxl)
+library(dplyr)
+library(ggplot2)     # for visualization
+data <- read_excel("E:/My documents-erneste/AUCA/R programming/DataFile.xls")
+View(data)
+```
+
+```{r}
+# Inspect the data
+head(data)
+str(data)
+summary(data)
+```
+```{r}
+# Missing values
+colSums(is.na(data))
+```
+```{r}
+# Duplicate records
+sum(duplicated(data))
+```
+
+```{r}
+
+```
+
+
+
+```{r}
+data <- mutate(data, Sex = case_when(
+    Sex %in% c("M", "Male", "m") ~ "Male",
+    Sex %in% c("F", "Female", "f") ~ "Female",
+    TRUE ~ NA_character_
+  ))
+```
+```{r}
+print(data$Sex)
+```
+
+
+```{r}
+data$Sex[data$Sex %in% c("M","Male","m")]<-"Male"
+data$Sex[data$Sex %in% c("F","Female","f")]<-"Female"
+data$Sex[!data$Sex %in% c("Male","Female")]<-NA
+```
+```{r}
+colSums(is.na(data))
+```
+
+```{r}
+str(data$Age)
+```
+```{r}
+data$Age <-as.numeric(data$Age)
+```
+```{r}
+str(data$Age)
+```
+
+
+{r}
+tail(data)
+
+
+```{r}
+data <- mutate(data, AgeGroup = case_when(
+    Age < 5 ~ "Less than 5 years",
+    Age >= 5 & Age <= 14 ~ "5-14 years",
+    Age >= 15 & Age <= 24 ~ "15-24 years",
+    Age >= 25 & Age <= 49 ~ "25-49 years",
+    Age >= 50 ~ "50 years and above",
+    TRUE ~ NA_character_
+  ))
+```
+```{r}
+tail(data)
+```
+
+
+
+
+{r}
+total_cases <- nrow(data)
+cases_by_district <- count(data, District, sort = TRUE)
+total_cases
+cases_by_district
+
+
+{r}
+deaths <- sum(data$Outcome == "Dead", na.rm = TRUE)
+cfr <- (deaths / total_cases) * 100
+cfr
+
+
+{r}
+age_dist <- data %>% count(AgeGroup)
+age_dist
+
+library(ggplot2)
+ggplot(age_dist, aes(x = AgeGroup, y = n, fill = AgeGroup)) +
+  geom_bar(stat = "identity") +
+  labs(title = "Cases by Age Group", x = "Age Group", y = "Number of Cases") +
+  theme_minimal()
+
+
+{r}
+data$`Date of onset` <- as.Date(data$`Date of onset`)
+
+ggplot(data, aes(x = `Date of onset`)) +
+  geom_histogram(binwidth = 1, fill = "steelblue", color = "black") +
+  labs(title = "Epidemic Curve of Cholera Cases", 
+       x = "Date of Onset", y = "Number of Cases") +
+  theme_minimal()
+
+
+{r}
+outcome_dist <- data %>% count(Outcome)
+outcome_dist
+
+recovery_rate <- (sum(data$Outcome == "Recovered", na.rm = TRUE) / total_cases) * 100
+recovery_rate
+
+
+{r}
+# Cases by District
+ggplot(cases_by_district, aes(x = reorder(District, -n), y = n, fill = District)) +
+  geom_bar(stat = "identity") +
+  labs(title = "Geographical Distribution of Cases", x = "District", y = "Number of Cases") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+
+
+{r}
+data$Outcome[data$Outcome %in% c("died","Died")]<-"Died"
+data$Outcome[data$Outcome %in% c("admitted","Admitted")]<-"Admitted"
+
+# Count number of cases by outcome
+outcome_dist <- data %>%
+  count(Outcome)
+
+# Compute percentage for labels
+outcome_dist <- outcome_dist %>%
+  mutate(percentage = round((n / sum(n)) * 100, 1),
+         label = paste0(Outcome, " (", percentage, "%)"))
+
+# Pie chart
+ggplot(outcome_dist, aes(x = "", y = n, fill = Outcome)) +
+  geom_bar(stat = "identity", width = 1) +
+  coord_polar("y", start = 0) +
+  labs(title = "Outcome Distribution of Cholera Cases") +
+  theme_void() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+
+
+{r}
+# Check levels of your categorical variables
+table(data$Sex)
+table(data$Province)
+table(data$Outcome)
+
+# Check for missing levels
+summary(data$Sex)
+summary(data$Province)
+
+
+
+
+{r}
+# Check the number of levels for each factor variable
+cat("Number of Sex levels:", nlevels(data$Sex), "\n")
+cat("Number of Province levels:", nlevels(data$Province), "\n")
+
+# Check the actual levels
+cat("Sex levels:", levels(data$Sex), "\n")
+cat("Province levels:", levels(data$Province), "\n")
+
+# Check if we have any data
+cat("Number of rows:", nrow(data), "\n")
+
+
+{r}
+# Check if there are any empty combinations in the outcome groups
+table(data$Sex, data$Outcome == "Died")
+table(data$Province, data$Outcome == "Died")
+
+# Check the specific combinations
+table(data$Sex, data$Province, data$Outcome == "Died")
+
+
+{r}
+# Province doesn't help predict death since all deaths are in Province 1
+model <- glm(I(Outcome == "Died") ~ Age + Sex, data = data, family = "binomial")
+summary(model)
+
